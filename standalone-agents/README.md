@@ -11,8 +11,7 @@ surface.
 | File | Role | mode | Disabled by default |
 |------|------|------|---------------------|
 | `orchestrator.md` | workflow manager that delegates to specialists | primary | no |
-| `explorer.md` | fast codebase recon + external docs/web research | subagent | no |
-| `librarian.md` | legacy alias for explorer (external docs & library research) | subagent | no |
+| `explorer.md` | read-only codebase recon + external docs/web research | subagent | no |
 | `oracle.md` | architecture / review / debugging strategy | subagent | no |
 | `designer.md` | UI/UX design & polish | subagent | no |
 | `fixer.md` | bounded implementation execution | subagent | no |
@@ -20,24 +19,26 @@ surface.
 | `council.md` | multi-model consensus synthesis (no tools) | subagent | no |
 | `councillor.md` | read-only council advisor (internal) | subagent + hidden | no |
 
-Notes on fidelity vs the plugin (source synced 2026-11-16):
+Notes on fidelity vs the plugin (source synced 2026-11-22, v3.0.8):
 - Every agent omits `model`, matching the plugin's default (`model: undefined`
   → agents follow the global/session model).
 - Permissions use the V2 `permissions` rule array: `question` is allowed only
   on the orchestrator (subagents deny it), `subagent` is unrestricted on the
-  orchestrator, observer-only on explorer/oracle/designer, and denied on
-  fixer/observer/council/councillor. V2 has no `cancel_task` or `wait_for_user`
-  action, so the plugin's rules for those were dropped.
-- The plugin merged `librarian` into `explorer`; this standalone keeps
-  `librarian.md` as a legacy alias with the explorer prompt.
+  orchestrator, observer-only on explorer/oracle/designer/councillor, and denied
+  on fixer/observer/council. V2 has no `cancel_task` or `wait_for_user` action,
+  so the plugin's rules for those were dropped.
+- The plugin merges legacy `librarian` config into `explorer`; this standalone
+  ships no `librarian` agent. Use `@explorer` for docs and library research.
+  Explorer gets native `webfetch`/`websearch` as a standalone substitute for the
+  plugin's `context7`/`gh_grep` MCPs.
 - Every subagent prompt carries the task-rejection suffix
   ("If a task is outside your role...").
 - `observer.md` sets `disabled: true` to match `DEFAULT_DISABLED_AGENTS`;
-  remove it to enable.
-- The orchestrator prompt is a **static snapshot** of the latest
-  `buildOrchestratorPrompt()` with all six routing lines (explorer, oracle,
-  designer, fixer, council, observer). `observer` ships disabled; remove its
-  `@observer` line from `orchestrator.md` if you keep it disabled.
+  remove it to enable. Explorer/oracle/designer/councillor already carry the
+  observer dispatch permission and guidance.
+- The orchestrator prompt is a **static snapshot** of the v3
+  `buildOrchestratorPrompt()`. Routing comes from the native V2 subagent
+  catalog and the agent descriptions, not a static routing block.
 - Agent-level `temperature` was removed: V2 preserves `agents.<name>.request`
   but does not send it with model requests. Set sampling on the provider, model,
   or variant instead.
@@ -51,8 +52,9 @@ Notes on fidelity vs the plugin (source synced 2026-11-16):
 
 The script copies the `.md` files to the target agent directory and sets
 `"default_agent": "orchestrator"` in the corresponding `opencode.json`
-(preserving existing keys). OpenCode reloads agent files on save; restart only
-if a running session does not pick them up.
+(preserving existing keys). It also removes a stale installed `librarian.md`
+and `agents.librarian` entry from older runs. OpenCode reloads agent files on
+save; restart only if a running session does not pick them up.
 
 To enable explorer's `context7` / `gh_grep`, uncomment and fill the `mcp.servers`
 block at the bottom of `setup.sh` (or add them to your own `opencode.json`).
@@ -110,7 +112,9 @@ October/November releases:
 - `kimi-k3.1-pro` (AA 55, same $15 Go quota as GLM-5.3) takes the Go oracle
   lane; `mimo-v2.6-pro` replaces the deprecated `mimo-v2.5` observer.
 
-Each preset's `$comment` records the rationale and any legacy mapping.
+Each preset's `$comment` records the rationale and any legacy mapping. The
+upstream v3.0.8 `openai`/`opencode-go` mappings still use the older GPT-6 Luna
+and Kimi K2.7 picks; these files keep the newer local 2026-11-16 refresh.
 
 | Preset | File | Agents |
 |--------|------|--------|
@@ -120,9 +124,9 @@ Each preset's `$comment` records the rationale and any legacy mapping.
 | `openai-go-performance` | `presets/openai-go-performance.json` | all 8 agents — OpenAI subscription + Go, task-first — see below |
 | `openai-go-research` | `presets/openai-go-research.json` | all 8 agents — OpenAI subscription + Go, deeper research — see below |
 | `opencode-go` | `presets/opencode-go.json` | + observer (vision model) |
-| `kimi` | `presets/kimi.json` | the 5 core agents (legacy librarian mapping) |
-| `copilot` | `presets/copilot.json` | the 5 core agents + legacy librarian mapping (github-copilot models) |
-| `zai-plan` | `presets/zai-plan.json` | the 5 core agents + legacy librarian mapping |
+| `kimi` | `presets/kimi.json` | the 5 core agents (legacy plugin mirror) |
+| `copilot` | `presets/copilot.json` | the 5 core agents (legacy plugin mirror, github-copilot models) |
+| `zai-plan` | `presets/zai-plan.json` | the 5 core agents (legacy plugin mirror) |
 
 ### Balanced hybrid (`hybrid`)
 
@@ -288,6 +292,10 @@ Agent files cannot reproduce the plugin's **runtime machinery**:
 - Council **flatten mode** — per-model `councillor-<seat>` subagents are
   generated from a council preset; this standalone ships only the base
   `councillor`, so the orchestrator must fan out to councillors manually.
+- Legacy routing aliases — the plugin maps old names (notably `librarian`) to
+  the current roster; this standalone ships the current agent files only, so
+  call `@explorer` instead of `@librarian`. Routing guidance now comes from the
+  native subagent descriptions, matching the v3 orchestrator prompt.
 - Behavioral hooks (phase reminders, post-file nudges, task-retry, JSON error
   recovery, cache-safe injection, council-mode injection) and the plugin's runtime `/preset` switcher.
   (Bundled model presets are provided here, but they are static — applying one
