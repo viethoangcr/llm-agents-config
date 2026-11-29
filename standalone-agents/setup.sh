@@ -8,13 +8,15 @@
 #   ./setup.sh --preset openai          # global scope + apply the openai model preset
 #   ./setup.sh project --preset openai  # project scope + openai preset
 #
-# Available presets (mirrored from the plugin's src/cli/providers.ts):
-#   openai, opencode-go, kimi, copilot, zai-plan  (plugin mappings)
-#   hybrid                                        (Balanced hybrid — see README)
+# Available presets (see README.md "Presets"):
+#   openai, opencode-go, anthropic-openai, hybrid, openai-go-performance,
+#   openai-go-research  (refreshed locally)
+#   kimi, copilot, zai-plan  (legacy plugin mirrors)
 #
 # Environment:
-#   OPENCODE_CONFIG  path to the opencode.json to merge default_agent into.
-#                    Defaults to the scope's config file.
+#   OPENCODE_CONFIG_FILE  path to the opencode.json to merge default_agent into.
+#                         Defaults to the scope's config file. (Deliberately not
+#                         OPENCODE_CONFIG, which the host may set.)
 #   MODELS_FILE      optional JSON mapping per-agent models, e.g.
 #                    {"orchestrator":"anthropic/claude-sonnet-4-6",
 #                     "fixer":"openai/gpt-4o"}. Defaults to ./models.json in
@@ -54,16 +56,21 @@ fi
 case "$SCOPE" in
   global)
     DEST="${OPENCODE_AGENT_DIR:-$HOME/.config/opencode/agents}"
-    CONFIG="${OPENCODE_CONFIG:-$HOME/.config/opencode/opencode.json}"
+    CONFIG="${OPENCODE_CONFIG_FILE:-$HOME/.config/opencode/opencode.json}"
     ;;
   project)
     DEST=".opencode/agents"
-    CONFIG="${OPENCODE_CONFIG:-opencode.json}"
+    CONFIG="${OPENCODE_CONFIG_FILE:-opencode.json}"
     ;;
 esac
 
 mkdir -p "$DEST"
 cp "$AGENTS_SRC"/*.md "$DEST"/
+# librarian was merged into explorer; remove an installed copy from older runs.
+if [ -e "$DEST/librarian.md" ]; then
+  rm -f "$DEST/librarian.md"
+  echo "Removed legacy agent: $DEST/librarian.md (use explorer)"
+fi
 echo "Installed agents -> $DEST"
 ls -1 "$DEST"/*.md
 
@@ -92,6 +99,9 @@ if os.path.exists(path):
 data.setdefault("$schema", "https://opencode.ai/config.json")
 data["default_agent"] = "orchestrator"
 agents = data.setdefault("agents", {})
+# librarian merged into explorer in v3; drop the stale per-agent model entry.
+if agents.pop("librarian", None) is not None:
+    print("removed legacy agents.librarian (merged into explorer)")
 
 def clear_model(entry):
     entry.pop("model", None)
