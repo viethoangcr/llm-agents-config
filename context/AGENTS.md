@@ -6,3 +6,4 @@ IMPORTANT:
 - When charts or diagrams are needed, use Mermaid with the mermaid skill
 - Never change or `git restore` the `.gitignore` without being asked explicitly. The changes made in `.gitignore` is on purpose to keep those files for local
 - When write new code, strictly follow clean code principles and follow the best practices of the language and the framework used in the project.
+- When interacting with Cloudflare, use the cf CLI unless the project has a Wrangler configuration file.

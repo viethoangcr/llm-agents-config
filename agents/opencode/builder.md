@@ -1,7 +1,7 @@
 ---
 description: Execute implementation tasks from plans with strict TDD discipline.
-mode: all
 model: opencode-go/deepseek-v4.1-flash
+mode: subagent
 permissions:
   - action: edit
     resource: "*"
